@@ -44,7 +44,16 @@ return {
 		-- Optional dependencies
 		dependencies = { "nvim-tree/nvim-web-devicons" },
 		config = function()
+			-- oil resolves adapters as require("oil.adapters.<name>")
+			package.preload["oil.adapters.k8s"] = function()
+				return require("nick22985.oil-k8s")
+			end
+
 			require("oil").setup({
+				-- Browse files inside pods: oil-k8s://<context>/<namespace>/<pod>[:<container>]/<path>
+				adapters = {
+					["oil-k8s://"] = "k8s",
+				},
 				-- Oil will take over directory buffers (e.g. `vim .` or `:e src/`)
 				-- Set to false if you still want to use netrw.
 				default_file_explorer = true,
@@ -382,6 +391,14 @@ return {
 				end
 				vim.cmd("vsplit " .. vim.fn.fnameescape(target))
 			end
+
+			-- :OilK8s [namespace] picks a pod in the current context; :OilK8s! also picks the context
+			vim.api.nvim_create_user_command("OilK8s", function(opts)
+				require("nick22985.oil-k8s").open({
+					namespace = opts.fargs[1],
+					pick_context = opts.bang,
+				})
+			end, { nargs = "?", bang = true, desc = "Oil: browse files in a Kubernetes pod" })
 
 			vim.api.nvim_create_autocmd("FileType", {
 				pattern = "oil",

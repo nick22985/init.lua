@@ -91,6 +91,38 @@ local root_markers2 = {
 	"build.gradle.kts", -- Gradle
 }
 
+-- Register every installed JDK so jdtls can match a project's compliance level (e.g. JavaSE-25)
+-- instead of falling back to whatever JRE it was launched with
+local function get_java_runtimes()
+	local runtimes = {}
+	local seen = {}
+	local jdk_dirs = {}
+	local mise_data = os.getenv("MISE_DATA_DIR") or home .. "/.local/share/mise"
+	for _, base in ipairs({ mise_data .. "/installs/java", "/usr/lib/jvm", home .. "/.jdks", home .. "/.sdkman/candidates/java" }) do
+		vim.list_extend(jdk_dirs, vim.fn.glob(base .. "/*", true, true))
+	end
+	for _, dir in ipairs(jdk_dirs) do
+		local real = vim.uv.fs_realpath(dir)
+		local release = real and real .. "/release"
+		if real and not seen[real] and vim.fn.filereadable(release) == 1 then
+			seen[real] = true
+			for _, line in ipairs(vim.fn.readfile(release)) do
+				local version = line:match('^JAVA_VERSION="([^"]+)"')
+				if version then
+					local major = version:match("^1%.(%d+)") or version:match("^(%d+)")
+					local name = major == "8" and "JavaSE-1.8" or "JavaSE-" .. major
+					if not seen[name] then
+						seen[name] = true
+						table.insert(runtimes, { name = name, path = real })
+					end
+					break
+				end
+			end
+		end
+	end
+	return runtimes
+end
+
 local decompiler_bundles =
 	vim.split(vim.fn.glob(home .. "/.local/share/jdtls-vineflower/*.jar", true), "\n", { trimempty = true })
 
@@ -137,6 +169,9 @@ return {
 	settings = {
 		java = {
 			signatureHelp = { enabled = true, description = { enabled = true } },
+			configuration = {
+				runtimes = get_java_runtimes(),
+			},
 			contentProvider = {
 				preferred = "fernflower",
 				includeDecompiledSources = true,
