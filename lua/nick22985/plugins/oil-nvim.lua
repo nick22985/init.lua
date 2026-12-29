@@ -49,11 +49,15 @@ return {
 				return require("nick22985.oil-k8s")
 			end
 
+			local ssh_control = { "-o", "ControlMaster=auto", "-o", "ControlPath=~/.ssh/cm/%C", "-o", "ControlPersist=10m" }
+			vim.fn.mkdir(vim.fn.expand("~/.ssh/cm"), "p", tonumber("700", 8))
+
 			require("oil").setup({
 				-- Browse files inside pods: oil-k8s://<context>/<namespace>/<pod>[:<container>]/<path>
 				adapters = {
 					["oil-k8s://"] = "k8s",
 				},
+				extra_scp_args = ssh_control,
 				-- Oil will take over directory buffers (e.g. `vim .` or `:e src/`)
 				-- Set to false if you still want to use netrw.
 				default_file_explorer = true,
@@ -243,6 +247,7 @@ return {
 					local function ssh_cmd_for(url)
 						local host = url.user and (url.user .. "@" .. url.host) or url.host
 						local cmd = { "ssh" }
+						vim.list_extend(cmd, ssh_control)
 						if url.port then
 							vim.list_extend(cmd, { "-p", tostring(url.port) })
 						end

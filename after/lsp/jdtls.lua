@@ -136,11 +136,9 @@ return {
 		local data_dir = workspace_dir
 		local config_dir = workspace_config_dir
 
+		-- Key the data dir on the full root path: worktree layouts give every project a root named "main"
 		if config.root_dir then
-			data_dir = data_dir .. "/" .. vim.fn.fnamemodify(config.root_dir, ":p:h:t")
-		end
-		if config.root_dir then
-			data_dir = config_dir .. "/" .. vim.fn.fnamemodify(config.root_dir, ":p:h:t")
+			data_dir = data_dir .. "/" .. vim.fn.fnamemodify(config.root_dir, ":p:h"):gsub("^/", ""):gsub("/", "%%")
 		end
 
 		local config_cmd = {
