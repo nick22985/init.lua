@@ -49,8 +49,9 @@ return {
 				return require("nick22985.oil-k8s")
 			end
 
-			local ssh_control = { "-o", "ControlMaster=auto", "-o", "ControlPath=~/.ssh/cm/%C", "-o", "ControlPersist=10m" }
-			vim.fn.mkdir(vim.fn.expand("~/.ssh/cm"), "p", tonumber("700", 8))
+			local cm_dir = vim.fn.stdpath("state") .. "/oil-ssh-cm"
+			pcall(vim.fn.mkdir, cm_dir, "p", tonumber("700", 8))
+			local ssh_control = { "-o", "ControlMaster=auto", "-o", "ControlPath=" .. cm_dir .. "/%C", "-o", "ControlPersist=10m" }
 
 			require("oil").setup({
 				-- Browse files inside pods: oil-k8s://<context>/<namespace>/<pod>[:<container>]/<path>
